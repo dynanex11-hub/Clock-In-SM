@@ -92,7 +92,6 @@
 <div class="overlay" id="ovCam"><div class="panel">
   <h2 id="camName"></h2>
   <p id="camHint"></p>
-  <div class="cam"><video id="vid" playsinline muted autoplay></video><div class="ring" id="ring"></div><div class="count" id="count"></div><div class="flash" id="flash"></div></div>
   <div class="err" id="camErr"></div>
   <button class="big" id="go"></button>
   <button class="link" id="camCancel"></button>
@@ -103,7 +102,6 @@
   <div class="tick">✅</div>
   <h2 id="doneTitle"></h2>
   <div class="when" id="doneTime"></div>
-  <img id="doneImg" alt="">
   <p id="doneSub"></p>
 </div></div>
 
@@ -117,6 +115,7 @@
   <button class="big" id="regGo"></button>
 </div></div>
 
+<video id="vid" playsinline muted autoplay style="position:fixed;left:0;bottom:0;width:4px;height:3px;opacity:0.01;pointer-events:none"></video>
 <canvas id="cv" width="480" height="360" hidden></canvas>
 
 <script>
@@ -126,7 +125,6 @@ const API = 'https://script.google.com/macros/s/AKfycbzf9VWNIhrnwVa_RDYwDkQtnUCo
 const HAS_API = /^https:\/\/script\.google\.com\/.+\/exec$/.test(API);
 const DEMO = !HAS_API;                 // no URL yet → demo with sample data (nothing saved)
 const IDLE_MS = 30000;                 // any open screen closes after 30 s without a tap
-const FACE_WAIT_MS = 6000;             // wait this long for a face, then take the photo anyway
 // Face check: MediaPipe face detector 0.10.14, files in ./mediapipe (runs on the tablet, nothing uploaded)
 
 /* ================= languages ================= */
@@ -274,7 +272,7 @@ keys.forEach(k => {
   b.onclick = () => pinKey(k);
   $('pad').appendChild(b);
 });
-function openPin(name) { cur = { name }; pin = ''; drawDots(); $('pinErr').textContent = ''; $('pinName').textContent = name; show('ovPin'); }
+function openPin(name) { cur = { name }; pin = ''; drawDots(); $('pinErr').textContent = ''; $('pinName').textContent = name; show('ovPin'); startCam(); }
 function drawDots() { [...$('dots').children].forEach((d, i) => d.classList.toggle('f', i < pin.length)); }
 let checking = false;
 async function pinKey(k) {
@@ -317,72 +315,73 @@ async function loadDetector() {
     detector = await vision.FaceDetector.createFromOptions(files, {
       baseOptions: { modelAssetPath: base + '/blaze_face_short_range.tflite', delegate: 'CPU' },
       runningMode: 'VIDEO', minDetectionConfidence: 0.85 });
-  } catch (e) { console.warn('Face detector not available, using countdown', e); detector = null; }
+  } catch (e) { console.warn('Face detector not available', e); detector = null; }
   return detector;
 }
 
-async function openCam() {
-  const out = cur.next === 'OUT';
-  $('camName').textContent = cur.name + (out && cur.inSince ? '  ·  ' + t('since') + ' ' + hhmm(cur.inSince) : '');
-  $('camHint').textContent = t('look'); $('camErr').textContent = ''; $('count').textContent = ''; $('ring').classList.remove('ok');
-  const go = $('go'); go.textContent = out ? t('out') : t('in'); go.className = 'big' + (out ? ' out' : ''); go.disabled = true;
-  show('ovCam');
+// Silent snapshot: the camera starts (hidden) when a name is tapped. While the person
+// types the PIN, the face detector keeps the newest frame where exactly one face is seen.
+// On Clock In / Clock Out that frame is sent (or the current frame if no face was seen).
+let snapTimer = null, best = null;
+async function startCam() {
+  stopCam(); best = null;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode:'user', width:{ ideal:640 }, height:{ ideal:480 } }, audio:false });
     const v = $('vid'); v.srcObject = stream; await v.play();
-    go.disabled = false;
-  } catch (e) { $('camErr').textContent = t('camErr'); }
-  loadDetector();
-}
-function stopCam() { if (stream) { stream.getTracks().forEach(tr => tr.stop()); stream = null; } $('vid').srcObject = null; }
-$('camCancel').onclick = closeAll;
-
-// Waits until a face is seen (or FACE_WAIT_MS), then returns { photo, face }
-async function captureFace() {
-  const v = $('vid'), ring = $('ring');
-  $('camHint').textContent = t('looking');
-  const det = await Promise.race([loadDetector(), new Promise(r => setTimeout(() => r(null), 2500))]);
-  let face = false;
-  if (det) {
-    const start = performance.now(); let streak = 0;
-    while (performance.now() - start < FACE_WAIT_MS) {
-      await new Promise(r => requestAnimationFrame(r));
-      if (!v.videoWidth) continue;
-      let n = 0;
-      try { n = det.detectForVideo(v, performance.now()).detections.length; } catch (e) { break; }
-      streak = n === 1 ? streak + 1 : 0;
-      ring.classList.toggle('ok', n === 1);
-      if (streak >= 5) { face = true; $('camHint').textContent = t('seen'); break; }
+  } catch (e) { stream = null; return; }
+  const det = await loadDetector();
+  const loop = () => {
+    if (!stream) return;
+    const v = $('vid');
+    if (det && v.videoWidth) {
+      try { if (det.detectForVideo(v, performance.now()).detections.length === 1) best = { photo: grab(), at: Date.now() }; } catch (e) {}
     }
-  } else {
-    for (const n of [3, 2, 1]) { $('count').textContent = n; await new Promise(r => setTimeout(r, 700)); }
-    $('count').textContent = '';
-  }
-  const c = $('cv'), w = v.videoWidth || 640, h = v.videoHeight || 480;
+    snapTimer = setTimeout(loop, 400);
+  };
+  loop();
+}
+function grab() {
+  const v = $('vid'), c = $('cv'), w = v.videoWidth || 640, h = v.videoHeight || 480;
   const W = 480, H = Math.round(W * h / w); c.width = W; c.height = H;
   c.getContext('2d').drawImage(v, 0, 0, W, H);
-  const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .4s'; f.style.opacity = 0; });
-  return { photo: c.toDataURL('image/jpeg', 0.7), face };
+  return c.toDataURL('image/jpeg', 0.7);
+}
+function stopCam() { clearTimeout(snapTimer); if (stream) { stream.getTracks().forEach(tr => tr.stop()); stream = null; } $('vid').srcObject = null; }
+
+function openCam() {
+  const out = cur.next === 'OUT';
+  $('camName').textContent = cur.name + (out && cur.inSince ? '  ·  ' + t('since') + ' ' + hhmm(cur.inSince) : '');
+  $('camHint').textContent = ''; $('camErr').textContent = '';
+  const go = $('go'); go.textContent = out ? t('out') : t('in'); go.className = 'big' + (out ? ' out' : ''); go.disabled = false;
+  show('ovCam');
+  if (!stream) startCam();
+}
+$('camCancel').onclick = closeAll;
+
+async function takeSnap() {
+  if (best && Date.now() - best.at < 20000) return { photo: best.photo, face: true };
+  const v = $('vid');
+  for (let i = 0; i < 20 && !(stream && v.videoWidth); i++) await new Promise(r => setTimeout(r, 100));   // camera still starting
+  if (!v.videoWidth) throw new Error('NO_CAMERA');
+  return { photo: grab(), face: false };
 }
 
 $('go').onclick = async () => {
   const go = $('go'); if (go.disabled || !cur) return;
-  go.disabled = true; $('camErr').textContent = '';
+  go.disabled = true; $('camErr').textContent = ''; $('camHint').innerHTML = '<span class="spin"></span>';
   try {
-    const { photo, face } = await captureFace();
-    $('camHint').innerHTML = '<span class="spin"></span>';
+    const { photo, face } = await takeSnap();
     const r = await api('punch', TOKEN, cur.name, cur.pin, cur.next, photo, face);
     stopCam();
     const isIn = r.action === 'IN';
     $('doneTitle').textContent = r.name + ' · ' + (isIn ? t('okIn') : t('okOut'));
     $('doneTime').textContent = r.timeText || hhmm(r.time);
-    $('doneImg').src = photo;
     $('doneSub').textContent = isIn ? t('bye') : t('byeOut');
     show('ovDone'); cur = null;
     load();
-    setTimeout(() => { if (!cur) closeAll(); }, 3500);
+    setTimeout(() => { if (!cur) closeAll(); }, 3000);
   } catch (e) {
-    $('camErr').textContent = errText(e); $('camHint').textContent = t('look'); go.disabled = false;
+    $('camErr').textContent = /NO_CAMERA/.test(e.message) ? t('camErr') : errText(e); $('camHint').textContent = ''; go.disabled = false;
   }
 };
 
