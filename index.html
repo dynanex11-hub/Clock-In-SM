@@ -17,10 +17,10 @@
   header { display:flex; align-items:center; gap:16px; padding:12px 20px; background:var(--red); color:#fff; }
   header .brand { font-weight:800; font-size:22px; line-height:1.1; }
   header .brand small { display:block; font-weight:500; font-size:13px; opacity:.85; }
-  header .clock { margin-left:auto; text-align:right; }
-  header .clock b { font-size:34px; font-variant-numeric:tabular-nums; letter-spacing:1px; }
-  header .clock small { display:block; font-size:13px; opacity:.85; }
-  .langs { display:flex; gap:6px; }
+  .clock { text-align:center; padding:10px 12px 6px; background:#fff; border-bottom:1px solid var(--line); }
+  .clock b { display:block; font-size:40px; line-height:1.1; font-variant-numeric:tabular-nums; letter-spacing:1px; color:var(--ink); }
+  .clock small { display:block; font-size:15px; color:var(--mut); }
+  .langs { display:flex; gap:6px; margin-left:auto; }
   .langs button { background:rgba(255,255,255,.15); color:#fff; padding:8px 12px; border-radius:10px; font-size:15px; }
   .langs button.on { background:#fff; color:var(--red); font-weight:700; }
   main { padding:16px 20px 24px; }
@@ -61,6 +61,26 @@
   .banner { background:#fef3c7; color:#92400e; padding:8px 20px; font-size:15px; display:none; }
   .banner.show { display:block; }
   .spin { display:inline-block; width:22px; height:22px; border:3px solid #ddd; border-top-color:var(--red); border-radius:50%; animation:sp 1s linear infinite; vertical-align:middle; }
+  /* phones */
+  @media (max-width: 600px) {
+    header { padding:10px 12px; gap:8px; }
+    header .brand { font-size:17px; }
+    header .brand small { font-size:11px; }
+    .langs button { padding:6px 8px; font-size:13px; }
+    .clock b { font-size:32px; }
+    .clock small { font-size:13px; }
+    main { padding:10px 12px 20px; }
+    .hint { font-size:17px; }
+    .grid { grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); gap:8px; }
+    .name { font-size:16px; padding:12px 6px; min-height:60px; border-radius:12px; }
+    .name .st { font-size:11px; }
+    .panel { padding:16px; border-radius:18px; }
+    .panel h2 { font-size:22px; }
+    .panel p { font-size:15px; }
+    .pad button { font-size:24px; padding:12px 0; }
+    .big { font-size:22px; padding:16px; }
+    .done .when { font-size:34px; }
+  }
   @keyframes sp { to { transform:rotate(360deg); } }
 </style>
 </head>
@@ -70,8 +90,8 @@
   <div class="langs">
     <button data-l="en">EN</button><button data-l="zh">中文</button><button data-l="my">မြန်မာ</button>
   </div>
-  <div class="clock"><b id="clk">--:--:--</b><small id="dte"></small></div>
 </header>
+<div class="clock"><b id="clk">--:--:--</b><small id="dte"></small></div>
 <div class="banner" id="banner"></div>
 <main>
   <div class="hint" id="tHint"></div>
