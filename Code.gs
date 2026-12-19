@@ -4,8 +4,8 @@
  * and the front camera takes a face snapshot. Time = Google server time.
  *
  * SETUP (once):
- *  1. Create a Google Sheet "Yonny SM Clock-In" (dynanex11@gmail.com).
- *     Extensions → Apps Script. Paste this file as Code.gs.
+ *  1. Google Sheet "Yonny SM Clock-In" (dynanex11@gmail.com), id in SHEET_ID below.
+ *     Extensions → Apps Script (or a project opened with ?parentId=<sheet id>). Paste this file as Code.gs.
  *  2. Run the function "setup" once (top bar ▶ Run) and allow the permissions.
  *     It creates the tabs, gives every staff a random PIN, creates the Drive
  *     photo folder, sets the ADMIN CODE (shown in the Settings tab) and a
@@ -21,6 +21,7 @@
  */
 
 const OUTLET = 'SM';
+const SHEET_ID = '1tHBVenHtAxQoaQTy8pm5-AI5KRQR8WTx8fkFACM39i4';   // Google Sheet "Yonny SM Clock-In" (dynanex11)
 const OUTLET_NAME = 'Yonny 鱼你 · AEON Seri Manjung';
 const TZ = 'Asia/Kuala_Lumpur';
 const PHOTO_FOLDER = 'Yonny SM Clock-In Photos';
@@ -150,7 +151,7 @@ function apiPunch(token, name, pin, action, photo, faceSeen) {
 }
 
 /* ================= helpers ================= */
-function ss_() { return SpreadsheetApp.getActive() || SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')); }
+function ss_() { return SpreadsheetApp.getActive() || SpreadsheetApp.openById(SHEET_ID); }
 function sheet_(n) { return ss_().getSheetByName(n); }
 
 function activeStaff_() {
@@ -232,8 +233,7 @@ function onOpen() {
 }
 
 function setup() {
-  const ss = SpreadsheetApp.getActive();
-  PropertiesService.getScriptProperties().setProperty('SHEET_ID', ss.getId());
+  const ss = ss_();
   const make = (name, headers) => {
     let sh = ss.getSheetByName(name);
     if (!sh) sh = ss.insertSheet(name);
