@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#b91c1c">
+<title>Yonny SM · Clock-In</title>
+<style>
+  :root { --red:#b91c1c; --red2:#991b1b; --ink:#1f2937; --mut:#6b7280; --bg:#fff7ed; --card:#fff; --ok:#15803d; --line:#fde2c4; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans SC", "Noto Sans Myanmar", "Myanmar Text", Padauk, sans-serif;
+    user-select:none; -webkit-user-select:none; overscroll-behavior:none; }
+  button { font:inherit; color:inherit; border:0; cursor:pointer; }
+  header { display:flex; align-items:center; gap:16px; padding:12px 20px; background:var(--red); color:#fff; }
+  header .brand { font-weight:800; font-size:22px; line-height:1.1; }
+  header .brand small { display:block; font-weight:500; font-size:13px; opacity:.85; }
+  header .clock { margin-left:auto; text-align:right; }
+  header .clock b { font-size:34px; font-variant-numeric:tabular-nums; letter-spacing:1px; }
+  header .clock small { display:block; font-size:13px; opacity:.85; }
+  .langs { display:flex; gap:6px; }
+  .langs button { background:rgba(255,255,255,.15); color:#fff; padding:8px 12px; border-radius:10px; font-size:15px; }
+  .langs button.on { background:#fff; color:var(--red); font-weight:700; }
+  main { padding:16px 20px 24px; }
+  .hint { font-size:20px; font-weight:700; margin:4px 0 12px; }
+  .grp { margin:14px 0 6px; font-size:14px; font-weight:700; color:var(--mut); text-transform:uppercase; letter-spacing:.5px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .name { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:16px 10px; font-size:21px; font-weight:700; text-align:center; position:relative; min-height:78px; }
+  .name:active { transform:scale(.97); }
+  .name.in { border-color:#86efac; background:#f0fdf4; }
+  .name .st { display:block; font-size:13px; font-weight:600; color:var(--ok); margin-top:4px; }
+  .overlay { position:fixed; inset:0; background:rgba(17,24,39,.55); display:none; align-items:center; justify-content:center; padding:16px; z-index:10; }
+  .overlay.show { display:flex; }
+  .panel { background:#fff; border-radius:22px; padding:22px; width:min(560px, 100%); text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.25); }
+  .panel h2 { margin:0 0 6px; font-size:28px; }
+  .panel p { margin:4px 0 12px; color:var(--mut); font-size:18px; }
+  .dots { display:flex; justify-content:center; gap:14px; margin:10px 0 16px; }
+  .dots i { width:20px; height:20px; border-radius:50%; border:3px solid var(--red); }
+  .dots i.f { background:var(--red); }
+  .pad { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; max-width:360px; margin:0 auto; }
+  .pad button { background:#f3f4f6; border-radius:16px; font-size:30px; font-weight:700; padding:16px 0; }
+  .pad button:active { background:#e5e7eb; }
+  .pad .x { font-size:18px; color:var(--mut); }
+  .err { color:var(--red); font-weight:700; min-height:26px; font-size:18px; }
+  .cam { position:relative; width:100%; aspect-ratio:4/3; background:#111; border-radius:18px; overflow:hidden; margin:8px 0 12px; }
+  .cam video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+  .cam .ring { position:absolute; left:50%; top:47%; width:46%; aspect-ratio:3/4; transform:translate(-50%,-50%); border:4px dashed rgba(255,255,255,.7); border-radius:50%; transition:border-color .2s; }
+  .cam .ring.ok { border-color:#4ade80; border-style:solid; }
+  .cam .count { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:110px; font-weight:800; color:#fff; text-shadow:0 4px 20px rgba(0,0,0,.6); }
+  .cam .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
+  .big { display:block; width:100%; border-radius:18px; padding:20px; font-size:28px; font-weight:800; color:#fff; background:var(--ok); }
+  .big.out { background:var(--red); }
+  .big:disabled { opacity:.5; }
+  .link { background:none; color:var(--mut); font-size:18px; padding:12px; margin-top:6px; text-decoration:underline; }
+  .done img { width:200px; height:150px; object-fit:cover; border-radius:14px; transform:scaleX(-1); margin:6px 0; }
+  .done .tick { font-size:64px; line-height:1; }
+  .done .when { font-size:44px; font-weight:800; margin:4px 0; font-variant-numeric:tabular-nums; }
+  .reg input { width:100%; font-size:24px; padding:12px; border:2px solid #d1d5db; border-radius:12px; margin:6px 0; text-align:center; }
+  .banner { background:#fef3c7; color:#92400e; padding:8px 20px; font-size:15px; display:none; }
+  .banner.show { display:block; }
+  .spin { display:inline-block; width:22px; height:22px; border:3px solid #ddd; border-top-color:var(--red); border-radius:50%; animation:sp 1s linear infinite; vertical-align:middle; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Yonny 鱼你 · SM<small id="tSub">Staff Clock-In</small></div>
+  <div class="langs">
+    <button data-l="en">EN</button><button data-l="zh">中文</button><button data-l="my">မြန်မာ</button>
+  </div>
+  <div class="clock"><b id="clk">--:--:--</b><small id="dte"></small></div>
+</header>
+<div class="banner" id="banner"></div>
+<main>
+  <div class="hint" id="tHint"></div>
+  <div id="staff"><span class="spin"></span></div>
+</main>
+
+<!-- PIN -->
+<div class="overlay" id="ovPin"><div class="panel">
+  <h2 id="pinName"></h2>
+  <p id="tPin"></p>
+  <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+  <div class="err" id="pinErr"></div>
+  <div class="pad" id="pad"></div>
+  <button class="link" id="pinCancel"></button>
+</div></div>
+
+<!-- CAMERA -->
+<div class="overlay" id="ovCam"><div class="panel">
+  <h2 id="camName"></h2>
+  <p id="camHint"></p>
+  <div class="cam"><video id="vid" playsinline muted autoplay></video><div class="ring" id="ring"></div><div class="count" id="count"></div><div class="flash" id="flash"></div></div>
+  <div class="err" id="camErr"></div>
+  <button class="big" id="go"></button>
+  <button class="link" id="camCancel"></button>
+</div></div>
+
+<!-- DONE -->
+<div class="overlay" id="ovDone"><div class="panel done">
+  <div class="tick">✅</div>
+  <h2 id="doneTitle"></h2>
+  <div class="when" id="doneTime"></div>
+  <img id="doneImg" alt="">
+  <p id="doneSub"></p>
+</div></div>
+
+<!-- REGISTER TABLET -->
+<div class="overlay" id="ovReg"><div class="panel reg">
+  <h2 id="tRegTitle"></h2>
+  <p id="tRegHint"></p>
+  <input id="regName" maxlength="40" placeholder="SM tablet 1">
+  <input id="regCode" inputmode="numeric" maxlength="12" placeholder="••••••">
+  <div class="err" id="regErr"></div>
+  <button class="big" id="regGo"></button>
+</div></div>
+
+<canvas id="cv" width="480" height="360" hidden></canvas>
+
+<script>
+/* ================= settings ================= */
+// Paste the Apps Script Web app URL (ends in /exec) between the quotes:
+const API = '';
+const HAS_API = /^https:\/\/script\.google\.com\/.+\/exec$/.test(API);
+const DEMO = !HAS_API;                 // no URL yet → demo with sample data (nothing saved)
+const IDLE_MS = 30000;                 // any open screen closes after 30 s without a tap
+const FACE_WAIT_MS = 6000;             // wait this long for a face, then take the photo anyway
+// Face check: MediaPipe face detector 0.10.14, files in ./mediapipe (runs on the tablet, nothing uploaded)
+
+/* ================= languages ================= */
+const T = {
+  en: { sub:'Staff Clock-In', hint:'Tap your name', pin:'Enter your 4-digit PIN', cancel:'Cancel',
+    in:'Clock In', out:'Clock Out', inShort:'In', since:'In since', look:'Look at the camera, then press the button',
+    looking:'Look at the camera…', seen:'Face found ✓', badPin:'Wrong PIN. Try again.', locked:'Too many wrong PINs. Wait 10 minutes or ask the manager.',
+    camErr:'Camera not working. Ask the manager.', net:'No internet. Please try again.', soon:'You just clocked. Wait 1 minute.',
+    okIn:'Clocked in', okOut:'Clocked out', bye:'Have a good shift!', byeOut:'Thank you, see you next time!',
+    regTitle:'Register this tablet', regHint:'Manager only. Enter a tablet name and the admin code from the Settings tab.', regGo:'Register',
+    badCode:'Wrong admin code.', notReg:'This tablet is not registered.', demo:'DEMO MODE – nothing is saved. Paste the Apps Script URL into index.html.',
+    offline:'No internet – clock-in is not possible right now. Use the fingerprint machine.', unknown:'Name not found. Ask the manager.', err:'Something went wrong. Try again.',
+    groups:{ 'Front':'Front', 'Kitchen':'Kitchen', 'Back kitchen':'Back kitchen', 'Part-time':'Part-time' } },
+  zh: { sub:'员工打卡', hint:'请点您的名字', pin:'请输入4位密码', cancel:'取消',
+    in:'上班打卡', out:'下班打卡', inShort:'上班中', since:'上班时间', look:'请看镜头，然后按下按钮',
+    looking:'请看镜头…', seen:'已识别人脸 ✓', badPin:'密码错误，请再试一次。', locked:'密码错误太多次，请等10分钟或找经理。',
+    camErr:'相机无法使用，请找经理。', net:'没有网络，请再试一次。', soon:'您刚刚打过卡，请等1分钟。',
+    okIn:'上班打卡成功', okOut:'下班打卡成功', bye:'工作愉快！', byeOut:'辛苦了，下次见！',
+    regTitle:'登记这台平板', regHint:'仅限经理。输入平板名称和 Settings 页的管理码。', regGo:'登记',
+    badCode:'管理码错误。', notReg:'这台平板还没登记。', demo:'演示模式 – 不会保存。请把 Apps Script 网址贴到 index.html。',
+    offline:'没有网络，现在无法打卡。请用指纹机。', unknown:'找不到名字，请找经理。', err:'出错了，请再试一次。',
+    groups:{ 'Front':'前厅', 'Kitchen':'厨房', 'Back kitchen':'后厨', 'Part-time':'兼职' } },
+  my: { sub:'ဝန်ထမ်း အလုပ်ချိန်မှတ်', hint:'သင့်နာမည်ကို နှိပ်ပါ', pin:'PIN နံပါတ် ၄ လုံး ရိုက်ထည့်ပါ', cancel:'မလုပ်တော့ပါ',
+    in:'အလုပ်ဝင်', out:'အလုပ်ဆင်း', inShort:'အလုပ်ချိန်', since:'ဝင်ချိန်', look:'ကင်မရာကို ကြည့်ပြီး ခလုတ်ကို နှိပ်ပါ',
+    looking:'ကင်မရာကို ကြည့်ပါ…', seen:'မျက်နှာ တွေ့ပြီ ✓', badPin:'PIN မှားနေသည်။ ထပ်ကြိုးစားပါ။', locked:'PIN အကြိမ်များစွာ မှားသည်။ ၁၀ မိနစ် စောင့်ပါ သို့မဟုတ် မန်နေဂျာကို မေးပါ။',
+    camErr:'ကင်မရာ အလုပ်မလုပ်ပါ။ မန်နေဂျာကို မေးပါ။', net:'အင်တာနက် မရှိပါ။ ထပ်ကြိုးစားပါ။', soon:'ခုနက မှတ်ပြီးပါပြီ။ ၁ မိနစ် စောင့်ပါ။',
+    okIn:'အလုပ်ဝင် မှတ်ပြီး', okOut:'အလုပ်ဆင်း မှတ်ပြီး', bye:'အလုပ် အဆင်ပြေပါစေ!', byeOut:'ကျေးဇူးတင်ပါတယ်။ နောက်မှ တွေ့မယ်!',
+    regTitle:'ဤ တက်ဘလက်ကို မှတ်ပုံတင်ပါ', regHint:'မန်နေဂျာ သာ။', regGo:'မှတ်ပုံတင်',
+    badCode:'Admin code မှားနေသည်။', notReg:'ဤ တက်ဘလက် မှတ်ပုံမတင်ရသေးပါ။', demo:'DEMO MODE – nothing is saved.',
+    offline:'အင်တာနက် မရှိပါ။ လက်ဗွေစက်ကို သုံးပါ။', unknown:'နာမည် မတွေ့ပါ။ မန်နေဂျာကို မေးပါ။', err:'အမှား ဖြစ်သွားသည်။ ထပ်ကြိုးစားပါ။',
+    groups:{ 'Front':'ရှေ့ပိုင်း', 'Kitchen':'မီးဖိုချောင်', 'Back kitchen':'နောက်ဖေး မီးဖိုချောင်', 'Part-time':'အချိန်ပိုင်း' } }
+};
+let lang = localStorage.getItem('ci_lang') || 'en';
+const t = k => (T[lang][k] !== undefined ? T[lang][k] : T.en[k]);
+
+/* ================= server bridge ================= */
+const api = (fn, ...args) => {
+  if (DEMO) return new Promise((res, rej) => setTimeout(() => { try { res(Demo[fn](...args)); } catch (e) { rej(e); } }, 250));
+  return fetch(API, { method:'POST', redirect:'follow', credentials:'omit',
+      headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify({ fn, args }) })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(j => { if (!j.ok) throw new Error(j.error); return j.data; });
+};
+const Demo = (() => {
+  const staff = [['Cindy','Front'],['Jayne','Front'],['Anis','Front'],['Vivian','Front'],['Nurul','Front'],['Weiwei','Front'],
+    ['Andy','Kitchen'],['Keat','Kitchen'],['Jayden','Kitchen'],['Jiayin','Kitchen'],
+    ['Isaac','Back kitchen'],['Lowe','Back kitchen'],['Chan','Back kitchen'],['Zaw','Back kitchen'],['John','Back kitchen'],
+    ['Mei Qin','Part-time'],['Hameera','Part-time'],['Aiyshah','Part-time'],['Otaku','Part-time'],['Suyee','Part-time']];
+  const open = { Cindy: Date.now() - 3.2 * 3600000, John: Date.now() - 5 * 3600000 };
+  const last = {}; const fails = {};
+  const chk = (name, pin) => { if (fails[name] >= 5) throw new Error('LOCKED'); if (pin !== '1234') { fails[name] = (fails[name] || 0) + 1; throw new Error('BAD_PIN'); } fails[name] = 0; };
+  return {
+    init: token => token ? { registered:true, tablet:'Demo', serverTime:Date.now(), staff: staff.map(([name, group]) => ({ name, group, inSince: open[name] || null })) } : { registered:false, serverTime:Date.now() },
+    register: (code, name) => { if (code !== '123456') throw new Error('BAD_ADMIN_CODE'); return { token:'demo-token' }; },
+    checkPin: (token, name, pin) => { chk(name, pin); return { name, next: open[name] ? 'OUT' : 'IN', inSince: open[name] || null }; },
+    punch: (token, name, pin, action, photo, face) => {
+      chk(name, pin); const now = Date.now();
+      if (last[name] && now - last[name] < 60000) throw new Error('TOO_SOON');
+      last[name] = now; if (action === 'IN') open[name] = now; else delete open[name];
+      window.__lastPunch = { name, action, face, photoLen: photo.length };
+      return { name, action, time: now, timeText: new Date(now).toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', timeZone:'Asia/Kuala_Lumpur' }) };
+    }
+  };
+})();
+
+/* ================= state ================= */
+const $ = id => document.getElementById(id);
+let TOKEN = localStorage.getItem('ci_token') || (DEMO ? 'demo-token' : '');
+let offset = 0;                      // server time − tablet time
+let staff = [];
+let cur = null;                      // { name, pin, next }
+let idleTimer = null, stream = null;
+
+/* ================= clock (server time) ================= */
+function tick() {
+  const d = new Date(Date.now() + offset);
+  const o = { timeZone:'Asia/Kuala_Lumpur' };
+  $('clk').textContent = d.toLocaleTimeString('en-GB', { ...o, hour12:false });
+  $('dte').textContent = d.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-GB', { ...o, weekday:'short', day:'numeric', month:'short', year:'numeric' });
+}
+setInterval(tick, 1000);
+const hhmm = ms => new Date(ms).toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', hour12:false, timeZone:'Asia/Kuala_Lumpur' });
+
+/* ================= home ================= */
+function applyLang() {
+  document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+  $('tSub').textContent = t('sub'); $('tHint').textContent = t('hint');
+  $('tPin').textContent = t('pin'); $('pinCancel').textContent = t('cancel'); $('camCancel').textContent = t('cancel');
+  $('tRegTitle').textContent = t('regTitle'); $('tRegHint').textContent = t('regHint'); $('regGo').textContent = t('regGo');
+  if (DEMO) banner(t('demo'));
+  renderStaff(); tick();
+}
+document.querySelectorAll('.langs button').forEach(b => b.onclick = () => { lang = b.dataset.l; localStorage.setItem('ci_lang', lang); applyLang(); });
+
+function banner(msg) { $('banner').textContent = msg || ''; $('banner').classList.toggle('show', !!msg); }
+
+function renderStaff() {
+  if (!staff.length) return;
+  const order = ['Front', 'Kitchen', 'Back kitchen', 'Part-time'];
+  const groups = [...new Set(staff.map(s => s.group))].sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99 || 0);
+  const box = $('staff'); box.innerHTML = '';
+  groups.forEach(g => {
+    const h = document.createElement('div'); h.className = 'grp'; h.textContent = (T[lang].groups[g] || g); box.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'grid';
+    staff.filter(s => s.group === g).forEach(s => {
+      const b = document.createElement('button'); b.className = 'name' + (s.inSince ? ' in' : '');
+      b.textContent = s.name;
+      if (s.inSince) { const st = document.createElement('span'); st.className = 'st'; st.textContent = '● ' + t('inShort') + ' ' + hhmm(s.inSince); b.appendChild(st); }
+      b.onclick = () => openPin(s.name);
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+  });
+}
+
+async function load() {
+  try {
+    const d = await api('init', TOKEN);
+    offset = d.serverTime - Date.now();
+    if (!d.registered) { TOKEN = ''; localStorage.removeItem('ci_token'); show('ovReg'); $('staff').innerHTML = ''; return; }
+    staff = d.staff; renderStaff();
+    if (!DEMO) banner('');
+  } catch (e) {
+    banner(t('offline'));
+  }
+}
+
+/* ================= overlays + idle ================= */
+function show(id) { ['ovPin', 'ovCam', 'ovDone', 'ovReg'].forEach(o => $(o).classList.toggle('show', o === id)); bumpIdle(); }
+function closeAll() { stopCam(); cur = null; ['ovPin', 'ovCam', 'ovDone'].forEach(o => $(o).classList.remove('show')); clearTimeout(idleTimer); }
+function bumpIdle() {
+  clearTimeout(idleTimer);
+  if ($('ovReg').classList.contains('show')) return;
+  idleTimer = setTimeout(() => { closeAll(); load(); }, IDLE_MS);
+}
+document.addEventListener('pointerdown', () => { if (cur) bumpIdle(); }, true);
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ================= PIN ================= */
+let pin = '';
+const keys = ['1','2','3','4','5','6','7','8','9','C','0','⌫'];
+keys.forEach(k => {
+  const b = document.createElement('button'); b.textContent = k;
+  if (k === 'C' || k === '⌫') b.className = 'x';
+  b.onclick = () => pinKey(k);
+  $('pad').appendChild(b);
+});
+function openPin(name) { cur = { name }; pin = ''; drawDots(); $('pinErr').textContent = ''; $('pinName').textContent = name; show('ovPin'); }
+function drawDots() { [...$('dots').children].forEach((d, i) => d.classList.toggle('f', i < pin.length)); }
+let checking = false;
+async function pinKey(k) {
+  if (checking) return;
+  if (k === 'C') pin = ''; else if (k === '⌫') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
+  drawDots(); $('pinErr').textContent = '';
+  if (pin.length < 4) return;
+  checking = true; $('pinErr').innerHTML = '<span class="spin"></span>';
+  try {
+    const r = await api('checkPin', TOKEN, cur.name, pin);
+    cur.pin = pin; cur.next = r.next; cur.inSince = r.inSince;
+    openCam();
+  } catch (e) {
+    pin = ''; drawDots(); $('pinErr').textContent = errText(e);
+    if (/NOT_REGISTERED/.test(e.message)) { closeAll(); load(); }
+  } finally { checking = false; }
+}
+$('pinCancel').onclick = closeAll;
+
+function errText(e) {
+  const m = String(e && e.message || e);
+  if (/BAD_PIN/.test(m)) return t('badPin');
+  if (/LOCKED/.test(m)) return t('locked');
+  if (/TOO_SOON/.test(m)) return t('soon');
+  if (/UNKNOWN_STAFF/.test(m)) return t('unknown');
+  if (/NOT_REGISTERED/.test(m)) return t('notReg');
+  if (/BAD_ADMIN_CODE/.test(m)) return t('badCode');
+  if (/Failed to fetch|NetworkError|HTTP|Load failed/i.test(m)) return t('net');
+  return t('err') + ' (' + m + ')';
+}
+
+/* ================= camera + face ================= */
+let detector = null, detectorTried = false;
+async function loadDetector() {
+  if (detectorTried) return detector; detectorTried = true;
+  try {
+    const base = new URL('mediapipe', location.href).href;     // files are kept next to this page
+    const vision = await import(base + '/vision_bundle.mjs');
+    const files = await vision.FilesetResolver.forVisionTasks(base + '/wasm');
+    detector = await vision.FaceDetector.createFromOptions(files, {
+      baseOptions: { modelAssetPath: base + '/blaze_face_short_range.tflite', delegate: 'CPU' },
+      runningMode: 'VIDEO', minDetectionConfidence: 0.85 });
+  } catch (e) { console.warn('Face detector not available, using countdown', e); detector = null; }
+  return detector;
+}
+
+async function openCam() {
+  const out = cur.next === 'OUT';
+  $('camName').textContent = cur.name + (out && cur.inSince ? '  ·  ' + t('since') + ' ' + hhmm(cur.inSince) : '');
+  $('camHint').textContent = t('look'); $('camErr').textContent = ''; $('count').textContent = ''; $('ring').classList.remove('ok');
+  const go = $('go'); go.textContent = out ? t('out') : t('in'); go.className = 'big' + (out ? ' out' : ''); go.disabled = true;
+  show('ovCam');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode:'user', width:{ ideal:640 }, height:{ ideal:480 } }, audio:false });
+    const v = $('vid'); v.srcObject = stream; await v.play();
+    go.disabled = false;
+  } catch (e) { $('camErr').textContent = t('camErr'); }
+  loadDetector();
+}
+function stopCam() { if (stream) { stream.getTracks().forEach(tr => tr.stop()); stream = null; } $('vid').srcObject = null; }
+$('camCancel').onclick = closeAll;
+
+// Waits until a face is seen (or FACE_WAIT_MS), then returns { photo, face }
+async function captureFace() {
+  const v = $('vid'), ring = $('ring');
+  $('camHint').textContent = t('looking');
+  const det = await Promise.race([loadDetector(), new Promise(r => setTimeout(() => r(null), 2500))]);
+  let face = false;
+  if (det) {
+    const start = performance.now(); let streak = 0;
+    while (performance.now() - start < FACE_WAIT_MS) {
+      await new Promise(r => requestAnimationFrame(r));
+      if (!v.videoWidth) continue;
+      let n = 0;
+      try { n = det.detectForVideo(v, performance.now()).detections.length; } catch (e) { break; }
+      streak = n === 1 ? streak + 1 : 0;
+      ring.classList.toggle('ok', n === 1);
+      if (streak >= 5) { face = true; $('camHint').textContent = t('seen'); break; }
+    }
+  } else {
+    for (const n of [3, 2, 1]) { $('count').textContent = n; await new Promise(r => setTimeout(r, 700)); }
+    $('count').textContent = '';
+  }
+  const c = $('cv'), w = v.videoWidth || 640, h = v.videoHeight || 480;
+  const W = 480, H = Math.round(W * h / w); c.width = W; c.height = H;
+  c.getContext('2d').drawImage(v, 0, 0, W, H);
+  const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .4s'; f.style.opacity = 0; });
+  return { photo: c.toDataURL('image/jpeg', 0.7), face };
+}
+
+$('go').onclick = async () => {
+  const go = $('go'); if (go.disabled || !cur) return;
+  go.disabled = true; $('camErr').textContent = '';
+  try {
+    const { photo, face } = await captureFace();
+    $('camHint').innerHTML = '<span class="spin"></span>';
+    const r = await api('punch', TOKEN, cur.name, cur.pin, cur.next, photo, face);
+    stopCam();
+    const isIn = r.action === 'IN';
+    $('doneTitle').textContent = r.name + ' · ' + (isIn ? t('okIn') : t('okOut'));
+    $('doneTime').textContent = r.timeText || hhmm(r.time);
+    $('doneImg').src = photo;
+    $('doneSub').textContent = isIn ? t('bye') : t('byeOut');
+    show('ovDone'); cur = null;
+    load();
+    setTimeout(() => { if (!cur) closeAll(); }, 3500);
+  } catch (e) {
+    $('camErr').textContent = errText(e); $('camHint').textContent = t('look'); go.disabled = false;
+  }
+};
+
+/* ================= tablet registration ================= */
+$('regGo').onclick = async () => {
+  $('regErr').innerHTML = '<span class="spin"></span>';
+  try {
+    const r = await api('register', $('regCode').value.trim(), $('regName').value.trim() || 'SM tablet');
+    TOKEN = r.token; localStorage.setItem('ci_token', TOKEN);
+    $('regErr').textContent = ''; $('regCode').value = '';
+    $('ovReg').classList.remove('show'); load();
+  } catch (e) { $('regErr').textContent = errText(e); }
+};
+
+/* ================= start ================= */
+applyLang();
+load();
+setInterval(() => { if (!cur) load(); }, 5 * 60000);   // refresh names/status every 5 min
+window.addEventListener('online', load);
+</script>
+</body>
+</html>
