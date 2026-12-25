@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#b91c1c">
+<meta name="apple-mobile-web-app-title" content="My Shift">
+<title>Yonny SM · My Shift</title>
+<style>
+  :root { --red:#b91c1c; --ink:#1f2937; --mut:#6b7280; --bg:#fff7ed; --line:#fde2c4; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans SC","Noto Sans Myanmar","Myanmar Text",Padauk,sans-serif; }
+  button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+  [hidden] { display:none !important; }
+  header { background:var(--red); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:8px; }
+  header b { font-size:18px; line-height:1.2; } header b small { display:block; font-weight:500; font-size:12px; opacity:.9; }
+  @media (max-width:350px) { header b { font-size:15px; } }
+  .langs { margin-left:auto; display:flex; gap:5px; }
+  .langs button { white-space:nowrap; background:rgba(255,255,255,.16); padding:8px 9px; border-radius:9px; font-size:13px; }
+  .langs .on { background:#fff; color:var(--red); font-weight:700; }
+  main { max-width:560px; margin:0 auto; padding:14px 14px 40px; }
+  .banner { background:#fef3c7; color:#92400e; padding:9px 16px; font-size:14px; }
+  h2 { font-size:20px; margin:4px 0 10px; }
+  .grp { margin:16px 0 6px; font-size:13px; font-weight:700; color:var(--mut); }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .grid button { background:#fff; border:2px solid var(--line); border-radius:13px; padding:15px 4px; font-weight:700; font-size:16px; }
+  .pin { text-align:center; } .pin h2 { font-size:26px; margin-top:16px; } .pin p { color:var(--mut); }
+  .dots { display:flex; justify-content:center; gap:14px; margin:14px; } .dots i { width:18px; height:18px; border:3px solid var(--red); border-radius:50%; } .dots .f { background:var(--red); }
+  .err { color:var(--red); font-weight:700; min-height:24px; }
+  .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; max-width:310px; margin:10px auto; }
+  .pad button { background:#fff; border-radius:15px; padding:15px 0; font-size:25px; font-weight:700; border:1px solid var(--line); }
+  .link { color:var(--mut); text-decoration:underline; padding:12px; font-size:15px; }
+  .who { display:flex; align-items:center; justify-content:space-between; } .who h2 { margin:0; font-size:24px; }
+  .seg { display:flex; background:#fde9d3; border-radius:13px; padding:4px; margin:10px 0; }
+  .seg button { flex:1; padding:10px 4px; border-radius:10px; font-weight:700; font-size:15px; color:#7c5a3a; } .seg .on { background:#fff; color:var(--red); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .nav { display:flex; align-items:center; justify-content:space-between; margin:6px 0 10px; font-weight:700; font-size:17px; } .nav button { width:46px; height:42px; background:#fff; border:1px solid var(--line); border-radius:12px; font-size:20px; } .nav button:disabled { opacity:.3; }
+  .day { display:flex; gap:12px; align-items:center; background:#fff; border-radius:14px; padding:11px 13px; margin-bottom:8px; border:2px solid transparent; border-left:7px solid #d1d5db; }
+  .day.am { border-left-color:#f59e0b; } .day.pm { border-left-color:#3b82f6; } .day.split { border-left-color:#10b981; } .day.s2 { border-left-color:#8b5cf6; } .day.leave { border-left-color:#ef4444; }
+  .day.today { border-color:var(--red); }
+  .day.past { opacity:.55; }
+  .dt { width:62px; text-align:center; flex:none; } .dt b { display:block; font-size:23px; line-height:1.1; } .dt span { font-size:13px; color:var(--mut); }
+  .sh { flex:1; min-width:0; font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; } .sh.off { color:var(--mut); font-weight:600; }
+  .sh small { display:block; font-size:14px; font-weight:500; color:#92400e; margin-top:3px; }
+  .tag { font-size:12px; font-weight:700; background:var(--red); color:#fff; border-radius:20px; padding:4px 9px; flex:none; } .tag.ch { background:#f59e0b; }
+  .none { background:#fff; border-radius:14px; padding:22px; text-align:center; color:var(--mut); }
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; } .cal span { text-align:center; font-size:12px; color:var(--mut); font-weight:700; }
+  .cal div { background:#fff; border-radius:9px; min-height:74px; padding:4px 1px; text-align:center; font-size:11.5px; font-weight:700; line-height:1.25; font-variant-numeric:tabular-nums; border:2px solid transparent; overflow:hidden; }
+  .cal div b { display:block; font-size:12px; color:var(--mut); font-weight:600; margin-bottom:3px; }
+  .cal .am { background:#fef3c7; } .cal .pm { background:#dbeafe; } .cal .split { background:#d1fae5; } .cal .s2 { background:#ede9fe; } .cal .leave { background:#fee2e2; } .cal .off { background:#eceae7; color:var(--mut); } .cal .un { background:transparent; min-height:34px; }
+  .cal .today { border-color:var(--red); } .cal i { font-style:normal; display:block; }
+  .days7 { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:10px; } .days7 button { background:#fff; border-radius:10px; padding:7px 0; font-size:12px; color:var(--mut); } .days7 b { display:block; font-size:17px; color:var(--ink); } .days7 .on { background:var(--red); color:#fff; } .days7 .on b { color:#fff; } .days7 button:disabled { opacity:.35; }
+  .row { display:flex; justify-content:space-between; gap:10px; background:#fff; padding:11px 13px; border-bottom:1px solid #f5ede3; font-variant-numeric:tabular-nums; } .row:first-child { border-radius:13px 13px 0 0; } .row:last-child { border-radius:0 0 13px 13px; border:0; } .row:only-child { border-radius:13px; } .row b { flex:none; } .row.me { background:#fee2e2; } .row.off { color:var(--mut); } .row.off b { font-weight:500; }
+  .foot { text-align:center; color:var(--mut); font-size:13px; margin-top:14px; }
+</style>
+</head>
+<body>
+<header><b>Yonny 鱼你 · SM<small id="sub"></small></b><div class="langs"><button data-l="en">EN</button><button data-l="zh">中文</button><button data-l="my">မြန်မာ</button></div></header>
+<div class="banner" id="banner" hidden></div>
+<main id="app"></main>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbzf9VWNIhrnwVa_RDYwDkQtnUCoBtrsg-fIgqruzYWQ6Rq0_VGmlA70Hsy6D0AiAROeYQ/exec';
+const T = {
+  en:{ sub:'My Shift', pick:'Tap your name', pin:'Enter your 4-digit clock-in PIN', back:'Back', bad:'Wrong PIN. Try again.', lock:'Too many wrong PINs. Wait 30 minutes or ask the manager.', net:'No internet. Please try again.', err:'Something went wrong. Try again.',
+    off1:'No internet. Showing the roster saved on', change:'Not me', week:'Week', month:'Month', front:'Front', kit:'Kitchen', today:'Today', chg:'Changed', off:'Off', leave:'Leave', s2:'Seremban 2', no:'No shift', wait:'The roster for this week is not out yet.', waitM:'The roster for this month is not out yet.', load:'Loading…', retry:'Try again', upd:'Updated', offs:'Off',
+    wd:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], g:{} },
+  zh:{ sub:'我的班表', pick:'请点您的名字', pin:'请输入4位打卡密码', back:'返回', bad:'密码错误，请再试一次。', lock:'密码错误太多次，请等30分钟或找经理。', net:'没有网络，请再试一次。', err:'出错了，请再试一次。',
+    off1:'没有网络，显示的是之前保存的班表：', change:'不是我', week:'本周', month:'月历', front:'前厅', kit:'厨房', today:'今天', chg:'有更改', off:'休息', leave:'请假', s2:'Seremban 2', no:'没有班', wait:'这个星期的班表还没出。', waitM:'这个月的班表还没出。', load:'加载中…', retry:'再试一次', upd:'更新时间', offs:'休息',
+    wd:['一','二','三','四','五','六','日'], g:{ 'Front':'前厅','Kitchen':'厨房','Back kitchen':'后厨','Part-time':'兼职' } },
+  my:{ sub:'ကျွန်ုပ်၏ အလုပ်ချိန်', pick:'သင့်နာမည်ကို နှိပ်ပါ', pin:'PIN နံပါတ် ၄ လုံး ရိုက်ထည့်ပါ', back:'နောက်သို့', bad:'PIN မှားနေသည်။ ထပ်ကြိုးစားပါ။', lock:'PIN အကြိမ်များစွာ မှားသည်။ မိနစ် ၃၀ စောင့်ပါ သို့မဟုတ် မန်နေဂျာကို မေးပါ။', net:'အင်တာနက် မရှိပါ။ ထပ်ကြိုးစားပါ။', err:'အမှား ဖြစ်သွားသည်။ ထပ်ကြိုးစားပါ။',
+    off1:'အင်တာနက် မရှိပါ။ သိမ်းထားသော အလုပ်ချိန်ဇယား:', change:'ကျွန်ုပ် မဟုတ်ပါ', week:'အပတ်', month:'လ', front:'ရှေ့ပိုင်း', kit:'မီးဖိုချောင်', today:'ဒီနေ့', chg:'ပြောင်းထား', off:'နားရက်', leave:'ခွင့်', s2:'Seremban 2', no:'အလုပ်ချိန် မရှိပါ', wait:'ဒီအပတ် အလုပ်ချိန်ဇယား မထွက်သေးပါ။', waitM:'ဒီလ အလုပ်ချိန်ဇယား မထွက်သေးပါ။', load:'ခဏစောင့်ပါ…', retry:'ထပ်ကြိုးစားပါ', upd:'နောက်ဆုံး ပြင်ချိန်', offs:'နားရက်',
+    wd:['လာ','ဂါ','ဟူး','တေး','သော','နေ','နွေ'], g:{ 'Front':'ရှေ့ပိုင်း','Kitchen':'မီးဖိုချောင်','Back kitchen':'နောက်ဖေး မီးဖိုချောင်','Part-time':'အချိန်ပိုင်း' } }
+};
+const ls = { get:k => { try { return JSON.parse(localStorage.getItem('ms_' + k)); } catch (e) { return null; } }, set:(k, v) => { try { localStorage.setItem('ms_' + k, JSON.stringify(v)); } catch (e) {} }, del:k => { try { localStorage.removeItem('ms_' + k); } catch (e) {} } };
+let lang = ls.get('lang') || (/^zh/i.test(navigator.language) ? 'zh' : /^my/i.test(navigator.language) ? 'my' : 'en');
+const t = k => T[lang][k], G = g => T[lang].g[g] || g;
+const app = document.getElementById('app'), GROUPS = ['Front','Part-time','Kitchen','Back kitchen'];
+const TEAM = { front:['Front','Part-time'], kitchen:['Kitchen','Back kitchen'] };
+let me = ls.get('me'), data = me && ls.get('data'), names = null, pick = null, pin = '', msg = '', busy = false, tab = 'week', at = null, stale = false, lastLoad = 0;
+
+function api(fn, ...args) {
+  return fetch(API, { method:'POST', redirect:'follow', credentials:'omit', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify({ fn, args }) })
+    .then(r => { if (!r.ok) throw new Error('NET'); return r.json(); }, () => { throw new Error('NET'); })
+    .then(j => { if (!j.ok) throw new Error(j.error); return j.data; });
+}
+const errText = e => ({ BAD_PIN:t('bad'), LOCKED:t('lock'), NET:t('net') })[e.message] || t('err');
+
+// tiny DOM helper: text is always set as text, never as HTML
+function h(tag, cls, ...kids) { const e = document.createElement(tag); if (cls) e.className = cls; kids.flat(9).forEach(k => k != null && k !== '' && e.append(k)); return e; }
+function btn(cls, label, fn) { const b = h('button', cls, label); b.type = 'button'; b.onclick = fn; return b; }
+
+/* ---------- dates as plain YYYY-MM-DD, Malaysia time ---------- */
+const add = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const dow = d => (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;
+const monday = d => add(d, -dow(d));
+const dm = d => Number(d.slice(8)) + '/' + Number(d.slice(5, 7));
+const todayMY = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+
+/* ---------- shift text ---------- */
+const pad = x => { const [a, b] = x.split(':'); return a.padStart(2, '0') + ':' + (b || '00'); };
+function parse(s) {
+  s = (s || '').trim();
+  if (!s || s === '-') return { k:'off', lines:[t('no')] };
+  if (/^off$/i.test(s)) return { k:'off', lines:[t('off')] };
+  if (/^leave$/i.test(s)) return { k:'leave', off:true, lines:[t('leave')] };
+  if (/^s2$/i.test(s)) return { k:'s2', lines:[t('s2')] };
+  const parts = s.split('+').map(x => x.trim().match(/^(\d{1,2}(?::\d{2})?)\s*[-–]\s*(\d{1,2}(?::\d{2})?)$/));
+  if (parts.some(p => !p)) return { k:'am', lines:[s] };
+  return { k: parts.length > 1 ? 'split' : parseInt(parts[0][1]) >= 14 ? 'pm' : 'am', time:true, lines: parts.map(p => pad(p[1]) + ' – ' + pad(p[2])) };
+}
+const isOff = s => /^(off|leave|-|)$/i.test((s || '').trim());
+
+/* ---------- loading ---------- */
+async function loadNames() {
+  msg = ''; names = null; render();
+  try { names = (await api('shiftNames')).staff; } catch (e) { msg = errText(e); }
+  render();
+}
+function accept(d) {
+  // mark days that changed since the last look (badge stays 2 days)
+  const chg = ls.get('chg') || {}, old = {}; if (data && data.name === d.name) data.days.forEach(x => old[x.d] = x);
+  d.days.forEach(x => { const o = old[x.d]; if (o && (o.shift !== x.shift || o.my !== x.my) && x.d >= d.today) chg[x.d] = Date.now(); });
+  Object.keys(chg).forEach(k => { if (Date.now() - chg[k] > 2 * 86400000) delete chg[k]; });
+  d.at = Date.now(); data = d; me = { name:d.name, token:d.token }; stale = false;
+  ls.set('chg', chg); ls.set('data', d); ls.set('me', me);
+}
+async function refresh() {
+  if (!me) return loadNames();
+  lastLoad = Date.now(); const who = me.name;
+  try { const d = await api('shift', me.name, { token:me.token }); if (!me || me.name !== who) return; accept(d); }
+  catch (e) { if (!me || me.name !== who) return; if (e.message === 'SIGN_IN') return signOut(); stale = true; if (!data) msg = errText(e); }
+  render();
+}
+function signOut() { me = data = pick = at = null; stale = false; tab = 'week'; ['me','data','chg'].forEach(ls.del); loadNames(); }
+async function key(k) {
+  if (busy) return;
+  msg = ''; if (k === 'C') pin = ''; else if (k === '⌫') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
+  if (pin.length < 4) return render();
+  busy = true; render();
+  try { accept(await api('shift', pick, { pin })); pick = null; } catch (e) { msg = errText(e); }
+  pin = ''; busy = false; render();
+}
+
+/* ---------- screens ---------- */
+function render() {
+  document.documentElement.lang = lang;
+  document.getElementById('sub').textContent = t('sub');
+  document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+  const bn = document.getElementById('banner'); bn.hidden = !(me && data && stale);
+  if (!bn.hidden) bn.textContent = t('off1') + ' ' + stamp(data.at);
+  app.replaceChildren(...(pick ? pinView() : me ? (data ? shiftView() : waitView(refresh)) : names ? nameView() : waitView(loadNames)));
+}
+const stamp = ms => { const x = new Date(ms + 8 * 3600000).toISOString(); return dm(x.slice(0, 10)) + ' ' + x.slice(11, 16); };
+const waitView = again => [h('div', 'none', msg || t('load'), msg ? h('div', '', btn('link', t('retry'), () => { msg = ''; render(); again(); })) : null)];
+function nameView() {
+  const out = [h('h2', '', t('pick'))];
+  [...new Set([...GROUPS, ...names.map(n => n.group)])].forEach(g => {
+    const l = names.filter(n => n.group === g); if (!l.length) return;
+    out.push(h('div', 'grp', G(g)), h('div', 'grid', l.map(n => btn('', n.name, () => { pick = n.name; pin = ''; msg = ''; render(); }))));
+  });
+  return out;
+}
+function pinView() {
+  return [h('div', 'pin', h('h2', '', pick), h('p', '', t('pin')), h('div', 'dots', [0,1,2,3].map(i => h('i', i < pin.length ? 'f' : ''))), h('div', 'err', busy ? t('load') : msg),
+    h('div', 'pad', ['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k => btn('', k, () => key(k)))), btn('link', t('back'), () => { if (!busy) { pick = null; msg = ''; names ? render() : loadNames(); } }))];
+}
+function shiftView() {
+  const today = todayMY(); at = at || today;
+  if ((tab === 'front' && data.team !== 'all') || (tab === 'kitchen' && !data.team)) tab = 'week';
+  const tabs = [['week', t('week')], ['month', t('month')]]; if (data.team === 'all') tabs.push(['front', t('front')]); if (data.team) tabs.push(['kitchen', t('kit')]);
+  return [h('div', 'who', h('h2', '', data.name), btn('link', t('change'), signOut)),
+    h('div', 'seg', tabs.map(([k, l]) => btn(tab === k ? 'on' : '', l, () => { tab = k; at = today; render(); }))),
+    ...(tab === 'month' ? monthView(today) : TEAM[tab] ? teamView(today) : weekView(today)),
+    h('div', 'foot', t('upd') + ' ' + stamp(data.at))];
+}
+const byDate = () => Object.fromEntries(data.days.map(x => [x.d, x]));
+const lastDay = today => data.days.length ? data.days[data.days.length - 1].d : today;
+const firstDay = today => data.days.length ? data.days[0].d : today;
+function nav(label, prev, next) {
+  const mk = (s, to, name) => { const b = btn('', s, () => { at = to; render(); }); b.disabled = !to; b.setAttribute('aria-label', name); return b; };
+  return h('div', 'nav', mk('‹', prev, 'Previous'), h('span', '', label), mk('›', next, 'Next'));
+}
+function weekNav(today) {
+  const m = monday(at), prev = add(m, -7), next = add(m, 7);
+  return [m, nav(dm(m) + ' – ' + dm(add(m, 6)), add(prev, 6) >= firstDay(today) ? prev : null, next <= lastDay(today) || next === add(monday(today), 7) ? next : null)];
+}
+function weekView(today) {
+  const [m, n] = weekNav(today), map = byDate(), chg = ls.get('chg') || {}, list = [];
+  for (let i = 0; i < 7; i++) {
+    const d = add(m, i), x = map[d]; if (!x) continue;
+    const s = parse(x.shift), notes = [x.note, x.my].filter(Boolean);
+    list.push(h('div', 'day ' + s.k + (d === today ? ' today' : d < today ? ' past' : ''),
+      h('div', 'dt', h('b', '', dm(d)), h('span', '', t('wd')[i])),
+      h('div', 'sh' + (s.k === 'off' || s.off ? ' off' : ''), s.lines.map(l => h('div', '', l)), notes.map(z => h('small', '', z))),
+      chg[d] ? h('span', 'tag ch', t('chg')) : null, d === today ? h('span', 'tag', t('today')) : null));
+  }
+  return [n, ...(list.length ? list : [h('div', 'none', t('wait'))])];
+}
+function monthView(today) {
+  const ym = at.slice(0, 7), first = ym + '-01', prevEnd = add(first, -1), nextStart = add(first, 32).slice(0, 7) + '-01', map = byDate(), cells = t('wd').map(w => h('span', '', w));
+  for (let i = 0; i < dow(first); i++) cells.push(h('span'));
+  let any = false;
+  for (let d = first; d < nextStart; d = add(d, 1)) {
+    const x = map[d], s = x && parse(x.shift); if (x) any = true;
+    cells.push(h('div', (s ? s.k : 'un') + (d === today ? ' today' : ''), h('b', '', String(Number(d.slice(8)))),
+      s ? (s.time ? s.lines.map(l => l.split(' – ').map((q, j) => h('i', '', (j ? '–' : '') + q.replace(/^0/, '')))) : [h('i', '', s.lines[0])]) : null));
+  }
+  return [nav(Number(ym.slice(5)) + '/' + ym.slice(0, 4), prevEnd >= firstDay(today) ? prevEnd : null, nextStart <= lastDay(today) || ym === today.slice(0, 7) ? nextStart : null),
+    any ? null : h('div', 'none', t('waitM')), h('div', 'cal', cells)].filter(Boolean);
+}
+function teamView(today) {
+  const [m, n] = weekNav(today), map = byDate(), x = map[at];
+  const strip = h('div', 'days7', [0,1,2,3,4,5,6].map(i => { const d = add(m, i), b = btn(d === at ? 'on' : '', '', () => { at = d; render(); }); b.append(t('wd')[i], h('b', '', String(Number(d.slice(8))))); b.disabled = !map[d]; return b; }));
+  if (!x || !x.all) return [n, strip, h('div', 'none', t('wait'))];
+  const start = s => { const q = s.match(/^\d{1,2}(:\d\d)?/); return q ? pad(q[0]) : '99'; };
+  const ppl = Object.keys(x.all).map(name => ({ name, s:x.all[name], g:data.groups[name] || 'Part-time' })).filter(p => TEAM[tab].includes(p.g)), out = [];
+  if (x.note) out.push(h('div', 'none', x.note));
+  TEAM[tab].forEach(g => {
+    const l = ppl.filter(p => p.g === g && !isOff(p.s)).sort((a, b) => start(a.s) < start(b.s) ? -1 : 1);
+    if (l.length) out.push(h('div', 'grp', G(g)), h('div', '', l.map(p => h('div', 'row' + (p.name === data.name ? ' me' : ''), h('b', '', p.name), h('span', '', parse(p.s).lines.join('  +  '))))));
+  });
+  const off = ppl.filter(p => isOff(p.s));
+  if (off.length) out.push(h('div', 'grp', t('offs')), h('div', '', h('div', 'row off', off.map(p => p.name).join(' · '))));
+  return [n, strip, ...out];
+}
+document.querySelectorAll('.langs button').forEach(b => b.onclick = () => { lang = b.dataset.l; ls.set('lang', lang); render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me && Date.now() - lastLoad > 60000) refresh(); });
+window.addEventListener('online', () => { if (me) refresh(); });
+render(); refresh();
+</script>
+</body>
+</html>
