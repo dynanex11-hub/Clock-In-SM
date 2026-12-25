@@ -112,6 +112,7 @@
 <div class="overlay" id="ovCam"><div class="panel">
   <h2 id="camName"></h2>
   <p id="camHint"></p>
+  <div class="cam"><video id="pv" playsinline muted autoplay></video><div class="ring" id="ring"></div><div class="flash" id="flash"></div></div>
   <div class="err" id="camErr"></div>
   <button class="big" id="go"></button>
   <button class="link" id="camCancel"></button>
@@ -122,6 +123,7 @@
   <div class="tick">✅</div>
   <h2 id="doneTitle"></h2>
   <div class="when" id="doneTime"></div>
+  <img id="doneImg" alt="">
   <p id="doneSub"></p>
 </div></div>
 
@@ -144,6 +146,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbzf9VWNIhrnwVa_RDYwDkQtnUCoBtrsg-fIgqruzYWQ6Rq0_VGmlA70Hsy6D0AiAROeYQ/exec';
 const HAS_API = /^https:\/\/script\.google\.com\/.+\/exec$/.test(API);
 const DEMO = !HAS_API;                 // no URL yet → demo with sample data (nothing saved)
+const FACE_WAIT_MS = 6000;             // wait this long for a face in the oval, then take the photo anyway
 const IDLE_MS = 30000;                 // any open screen closes after 30 s without a tap
 // Face check: MediaPipe face detector 0.10.14, files in ./mediapipe (runs on the tablet, nothing uploaded)
 
@@ -360,7 +363,11 @@ function watchFace() {
     if (!cur) return;
     const v = $('vid');
     if (detector && stream && v.videoWidth) {
-      try { if (detector.detectForVideo(v, performance.now()).detections.length === 1) best = { photo: grab(), at: Date.now(), who: cur.name }; } catch (e) {}
+      try {
+        const one = detector.detectForVideo(v, performance.now()).detections.length === 1;
+        if (one) best = { photo: grab(), at: Date.now(), who: cur.name };
+        $('ring').classList.toggle('ok', one);
+      } catch (e) {}
     }
     snapTimer = setTimeout(loop, 350);
   };
@@ -379,37 +386,46 @@ document.addEventListener('pointerdown', () => { const v = $('vid'); if (!stream
 function openCam() {
   const out = cur.next === 'OUT';
   $('camName').textContent = cur.name + (out && cur.inSince ? '  ·  ' + t('since') + ' ' + hhmm(cur.inSince) : '');
-  $('camHint').textContent = ''; $('camErr').textContent = '';
+  $('camHint').textContent = t('look'); $('camErr').textContent = ''; $('ring').classList.remove('ok');
   const go = $('go'); go.textContent = out ? t('out') : t('in'); go.className = 'big' + (out ? ' out' : ''); go.disabled = false;
   show('ovCam');
-  startCam();
+  startCam().then(() => { const pv = $('pv'); if (stream && pv.srcObject !== stream) { pv.srcObject = stream; pv.play().catch(() => {}); } });
 }
 $('camCancel').onclick = closeAll;
 
+// Waits (up to FACE_WAIT_MS) for a face lined up in the oval, then takes the photo.
 async function takeSnap() {
-  if (best && best.who === cur.name && Date.now() - best.at < 20000) return { photo: best.photo, face: true };
   const v = $('vid');
   for (let i = 0; i < 30 && !(stream && v.videoWidth); i++) await new Promise(r => setTimeout(r, 100));   // camera still starting
   if (!v.videoWidth) throw new Error('NO_CAMERA');
+  $('camHint').textContent = t('looking');
+  const start = Date.now();
+  while (Date.now() - start < FACE_WAIT_MS) {
+    if (best && best.who === cur.name && Date.now() - best.at < 800) { $('camHint').textContent = t('seen'); return { photo: best.photo, face: true }; }
+    await new Promise(r => setTimeout(r, 150));
+  }
   return { photo: grab(), face: false };
 }
 
 $('go').onclick = async () => {
   const go = $('go'); if (go.disabled || !cur) return;
-  go.disabled = true; $('camErr').textContent = ''; $('camHint').innerHTML = '<span class="spin"></span>';
+  go.disabled = true; $('camErr').textContent = '';
   try {
     const { photo, face } = await takeSnap();
+    const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .4s'; f.style.opacity = 0; });
+    $('camHint').innerHTML = '<span class="spin"></span>';
     const r = await api('punch', TOKEN, cur.name, cur.pin, cur.next, photo, face);
     stopCam();
     const isIn = r.action === 'IN';
     $('doneTitle').textContent = r.name + ' · ' + (isIn ? t('okIn') : t('okOut'));
     $('doneTime').textContent = r.timeText || hhmm(r.time);
+    $('doneImg').src = photo;
     $('doneSub').textContent = isIn ? t('bye') : t('byeOut');
     show('ovDone'); cur = null;
     load();
-    setTimeout(() => { if (!cur) closeAll(); }, 3000);
+    setTimeout(() => { if (!cur) closeAll(); }, 3500);
   } catch (e) {
-    $('camErr').textContent = /NO_CAMERA/.test(e.message) ? t('camErr') : errText(e); $('camHint').textContent = ''; go.disabled = false;
+    $('camErr').textContent = /NO_CAMERA/.test(e.message) ? t('camErr') : errText(e); $('camHint').textContent = t('look'); go.disabled = false;
   }
 };
 
